@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>popcorn & chill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --black:#0a0a0a;
+  --near-black:#111111;
+  --card-bg:#161616;
+  --neon-red:#ff2d2d;
+  --neon-green:#39ff6e;
+  --neon-amber:#ffb830;
+  --text-primary:#f0ece4;
+  --text-muted:#8a8480;
+  --border:#2a2a2a;
+  --glow-red:rgba(255,45,45,0.15);
+  --glow-green:rgba(57,255,110,0.12);
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--black);
+  color:var(--text-primary);
+  font-family:'DM Sans',sans-serif;
+  line-height:1.6;
+  min-height:100vh;
+  position:relative;
+  overflow-x:hidden;
+}
+
+/* Grain overlay */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:9999;
+  opacity:0.04;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-repeat:repeat;
+  background-size:128px 128px;
+}
+
+/* Stars layer */
+.stars{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+.star{
+  position:absolute;
+  left:calc(var(--x) * 1%);
+  top:calc(var(--y) * 1%);
+  width:calc(var(--size) * 1px);
+  height:calc(var(--size) * 1px);
+  border-radius:50%;
+  background:var(--neon-amber);
+  opacity:0.15;
+  animation:twinkle var(--duration) var(--delay) infinite ease-in-out alternate;
+}
+.star--shape{
+  border-radius:0;
+  clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  background:var(--text-primary);
+}
+@keyframes twinkle{
+  0%{opacity:0.08;transform:scale(0.8)}
+  100%{opacity:0.6;transform:scale(1.1)}
+}
+
+/* Screen system */
+.screen{
+  position:fixed;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  z-index:1;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity 0.8s ease,visibility 0.8s ease;
+}
+.screen.active{
+  opacity:1;
+  visibility:visible;
+}
+.screen--questions.active{
+  position:relative;
+  min-height:100vh;
+}
+
+/* Screen 1: Title */
+.screen--title{
+  cursor:pointer;
+}
+.screen--title .logo{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(3.5rem,10vw,6rem);
+  letter-spacing:0.04em;
+  line-height:1;
+  color:var(--text-primary);
+  text-shadow:
+    0 0 10px var(--neon-red),
+    0 0 40px rgba(255,45,45,0.3),
+    0 0 80px rgba(255,45,45,0.1),
+    0 0 10px var(--neon-green),
+    0 0 40px rgba(57,255,110,0.15);
+  animation:neonPulse 2s ease-in-out infinite alternate;
+  text-align:center;
+  padding:0 24px;
+}
+@keyframes neonPulse{
+  0%{text-shadow:0 0 10px var(--neon-red),0 0 40px rgba(255,45,45,0.3),0 0 80px rgba(255,45,45,0.1),0 0 10px var(--neon-green),0 0 40px rgba(57,255,110,0.15)}
+  100%{text-shadow:0 0 20px var(--neon-red),0 0 60px rgba(255,45,45,0.5),0 0 120px rgba(255,45,45,0.2),0 0 20px var(--neon-green),0 0 60px rgba(57,255,110,0.25)}
+}
+
+/* Screen 2: Let's Go */
+.screen--letsgo .ghost-large{
+  width:130px;
+  height:182px;
+  margin-bottom:28px;
+}
+
+/* Ghost styles */
+.ghost{
+  cursor:pointer;
+  animation:ghostFloat 3s ease-in-out infinite;
+  filter:drop-shadow(0 0 15px rgba(180,120,255,0.4)) drop-shadow(0 0 30px rgba(255,100,200,0.2));
+  transition:filter 0.3s ease;
+}
+.ghost:hover{
+  filter:drop-shadow(0 0 20px rgba(180,120,255,0.5)) drop-shadow(0 0 40px rgba(255,100,200,0.3));
+}
+.ghost.jump{
+  animation:ghostFloat 3s ease-in-out infinite,ghostJump 0.5s ease;
+}
+.ghost.react{
+  animation:ghostFloat 3s ease-in-out infinite,ghostReact 0.6s ease;
+}
+@keyframes ghostFloat{
+  0%,100%{transform:translateY(0) rotate(-1deg)}
+  50%{transform:translateY(-12px) rotate(1deg)}
+}
+@keyframes ghostJump{
+  0%{transform:translateY(0) scale(1)}
+  30%{transform:translateY(-35px) scale(1.1) rotate(5deg)}
+  60%{transform:translateY(-10px) scale(0.95)}
+  100%{transform:translateY(0) scale(1)}
+}
+@keyframes ghostReact{
+  0%{transform:scale(1)}
+  20%{transform:scale(1.15,0.85)}
+  40%{transform:scale(0.9,1.1)}
+  60%{transform:scale(1.05,0.95)}
+  100%{transform:scale(1)}
+}
+
+/* Screen 3: Questions */
+.screen--questions .container{
+  max-width:720px;
+  margin:0 auto;
+  padding:48px 48px 96px;
+  width:100%;
+}
+@media(max-width:600px){
+  .screen--questions .container{padding:32px 24px 72px}
+}
+
+/* Small header */
+.header-small{
+  text-align:center;
+  margin-bottom:24px;
+  position:relative;
+}
+.header-small::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,0.015) 2px,rgba(255,255,255,0.015) 4px);
+}
+.logo--small{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(1.8rem,5vw,2.5rem);
+  letter-spacing:0.04em;
+  line-height:1;
+  color:var(--text-primary);
+  text-shadow:
+    0 0 8px var(--neon-red),
+    0 0 24px rgba(255,45,45,0.2),
+    0 0 8px var(--neon-green),
+    0 0 24px rgba(57,255,110,0.1);
+}
+
+/* Ghost companion (small, centered) */
+.ghost-companion{
+  text-align:center;
+  margin-bottom:24px;
+}
+.ghost-companion .ghost{
+  width:65px;
+  height:91px;
+}
+
+/* Card carousel */
+.card-carousel{
+  position:relative;
+  overflow:hidden;
+}
+.question-card{
+  display:none;
+  opacity:0;
+  transform:translateY(20px);
+  pointer-events:none;
+  transition:opacity 0.4s ease,transform 0.4s ease;
+  will-change:opacity,transform;
+  padding:8px 0;
+}
+.question-card--active{
+  display:block;
+  opacity:1;
+  transform:translateY(0);
+  pointer-events:auto;
+}
+.question-card--exiting{
+  display:block;
+  opacity:0;
+  transform:translateY(-20px);
+  pointer-events:none;
+}
+
+.question-label{
+  font-family:'Bebas Neue',cursive;
+  font-size:1.5rem;
+  letter-spacing:0.03em;
+  margin-bottom:16px;
+  color:var(--text-primary);
+}
+.question-number{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.7rem;
+  color:var(--text-muted);
+  text-transform:uppercase;
+  letter-spacing:0.1em;
+  display:block;
+  margin-bottom:6px;
+}
+.options{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.option-pill{
+  background:var(--near-black);
+  border:1px solid var(--border);
+  color:var(--text-muted);
+  font-family:'DM Sans',sans-serif;
+  font-size:0.85rem;
+  padding:10px 20px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:all 0.2s ease;
+  user-select:none;
+}
+.option-pill:hover{
+  color:var(--text-primary);
+  border-color:#444;
+}
+.option-pill.selected-red{
+  color:var(--neon-red);
+  border-color:var(--neon-red);
+  box-shadow:0 0 12px var(--glow-red);
+  background:rgba(255,45,45,0.06);
+}
+.option-pill.selected-green{
+  color:var(--neon-green);
+  border-color:var(--neon-green);
+  box-shadow:0 0 12px var(--glow-green);
+  background:rgba(57,255,110,0.04);
+}
+
+/* Focus states */
+.option-pill:focus-visible,
+.cta-btn:focus-visible,
+.reset-btn:focus-visible,
+.ghost:focus-visible{
+  outline:2px solid var(--neon-amber);
+  outline-offset:2px;
+}
+
+/* Progress dots */
+.progress-dots{
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  margin-top:32px;
+}
+.dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--border);
+  transition:all 0.3s ease;
+}
+.dot--active{
+  background:var(--neon-red);
+  box-shadow:0 0 8px var(--glow-red);
+}
+.dot--done{
+  background:var(--neon-green);
+  box-shadow:0 0 6px var(--glow-green);
+}
+
+/* CTA button */
+.cta-btn{
+  font-family:'Bebas Neue',cursive;
+  font-size:1.4rem;
+  letter-spacing:0.06em;
+  padding:16px 48px;
+  background:transparent;
+  border:2px solid var(--neon-red);
+  color:var(--neon-red);
+  border-radius:4px;
+  cursor:pointer;
+  transition:all 0.25s ease;
+  text-shadow:0 0 20px rgba(255,45,45,0.4);
+  box-shadow:0 0 20px var(--glow-red);
+}
+.cta-btn:hover{
+  background:rgba(255,45,45,0.08);
+  box-shadow:0 0 30px rgba(255,45,45,0.25);
+}
+
+/* Results */
+.results{
+  margin-top:48px;
+  display:none;
+}
+.results.visible{display:block}
+.mood-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.7rem;
+  color:var(--text-muted);
+  text-transform:uppercase;
+  letter-spacing:0.12em;
+  margin-bottom:8px;
+}
+.mood-name{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(2rem,6vw,3rem);
+  color:var(--neon-red);
+  line-height:1.1;
+  margin-bottom:36px;
+  text-shadow:0 0 30px rgba(255,45,45,0.3);
+}
+
+.film-card{
+  background:var(--card-bg);
+  border-left:3px solid var(--neon-red);
+  padding:24px 28px;
+  margin-bottom:16px;
+  border-radius:2px;
+  box-shadow:inset 4px 0 12px -4px var(--glow-red);
+  opacity:0;
+  transform:translateY(16px);
+  transition:box-shadow 0.2s ease,transform 0.2s ease;
+}
+.film-card:hover{
+  transform:translateY(-2px);
+  box-shadow:inset 4px 0 12px -4px var(--glow-red),0 8px 24px rgba(255,45,45,0.08);
+}
+.film-card.animate-in{
+  animation:slideUp 0.4s ease forwards;
+}
+.film-card:nth-child(2).animate-in{animation-delay:0.15s}
+.film-card:nth-child(3).animate-in{animation-delay:0.3s}
+@keyframes slideUp{
+  to{opacity:1;transform:translateY(0)}
+}
+.film-title{
+  font-family:'Bebas Neue',cursive;
+  font-size:1.6rem;
+  letter-spacing:0.02em;
+  line-height:1.2;
+}
+.film-meta{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.72rem;
+  color:var(--text-muted);
+  margin-top:4px;
+  letter-spacing:0.02em;
+}
+.film-oneliner{
+  color:var(--text-muted);
+  font-style:italic;
+  font-size:0.9rem;
+  margin-top:10px;
+  line-height:1.5;
+}
+
+.reset-btn{
+  display:inline-block;
+  margin-top:36px;
+  background:none;
+  border:none;
+  color:var(--text-muted);
+  font-family:'DM Sans',sans-serif;
+  font-size:0.85rem;
+  cursor:pointer;
+  padding:8px 0;
+  border-bottom:1px solid var(--border);
+  transition:color 0.2s;
+}
+.reset-btn:hover{color:var(--text-primary)}
+.reset-wrapper{text-align:center}
+
+/* Letsgo screen tagline */
+.letsgo-text{
+  font-family:'DM Sans',sans-serif;
+  color:var(--text-muted);
+  font-size:0.95rem;
+  margin-bottom:28px;
+  text-align:center;
+}
+</style>
+</head>
+<body>
+
+<!-- Stars background -->
+<div class="stars" aria-hidden="true">
+  <span class="star" style="--x:5;--y:12;--size:3;--duration:4s;--delay:0s"></span>
+  <span class="star star--shape" style="--x:15;--y:8;--size:6;--duration:5s;--delay:0.5s"></span>
+  <span class="star" style="--x:25;--y:65;--size:2;--duration:3.5s;--delay:1s"></span>
+  <span class="star" style="--x:35;--y:30;--size:3;--duration:4.5s;--delay:0.3s"></span>
+  <span class="star star--shape" style="--x:48;--y:85;--size:5;--duration:6s;--delay:1.5s"></span>
+  <span class="star" style="--x:55;--y:15;--size:2;--duration:3s;--delay:0.8s"></span>
+  <span class="star" style="--x:65;--y:50;--size:3;--duration:5s;--delay:2s"></span>
+  <span class="star star--shape" style="--x:72;--y:22;--size:4;--duration:4s;--delay:0.2s"></span>
+  <span class="star" style="--x:80;--y:70;--size:2;--duration:3.5s;--delay:1.2s"></span>
+  <span class="star" style="--x:88;--y:40;--size:3;--duration:5.5s;--delay:0.7s"></span>
+  <span class="star star--shape" style="--x:92;--y:90;--size:5;--duration:4.5s;--delay:1.8s"></span>
+  <span class="star" style="--x:10;--y:80;--size:2;--duration:3s;--delay:2.5s"></span>
+  <span class="star" style="--x:42;--y:45;--size:3;--duration:4s;--delay:0.6s"></span>
+  <span class="star star--shape" style="--x:60;--y:92;--size:4;--duration:5s;--delay:1.1s"></span>
+  <span class="star" style="--x:78;--y:5;--size:2;--duration:3.5s;--delay:1.9s"></span>
+</div>
+
+<!-- Screen 1: Title -->
+<div class="screen screen--title active" id="screen-title">
+  <h1 class="logo">popcorn & chill</h1>
+</div>
+
+<!-- Screen 2: Let's Go -->
+<div class="screen screen--letsgo" id="screen-letsgo">
+  <svg class="ghost ghost-large" viewBox="0 0 100 140" fill="none" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="button" aria-label="Ghost companion, click to make it jump">
+    <defs>
+      <linearGradient id="ghostBodyLg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#c084fc" stop-opacity="0.85"/>
+        <stop offset="30%" stop-color="#a78bfa" stop-opacity="0.75"/>
+        <stop offset="50%" stop-color="#818cf8" stop-opacity="0.7"/>
+        <stop offset="70%" stop-color="#67e8f9" stop-opacity="0.65"/>
+        <stop offset="100%" stop-color="#f472b6" stop-opacity="0.8"/>
+      </linearGradient>
+      <linearGradient id="ghostShimmerLg" x1="50%" y1="0%" x2="50%" y2="100%">
+        <stop offset="0%" stop-color="white" stop-opacity="0.15"/>
+        <stop offset="40%" stop-color="white" stop-opacity="0.05"/>
+        <stop offset="70%" stop-color="#fbbf24" stop-opacity="0.1"/>
+        <stop offset="100%" stop-color="#fb923c" stop-opacity="0.15"/>
+      </linearGradient>
+    </defs>
+    <path d="M22,42 C22,18 34,4 50,4 C66,4 78,18 78,42 L78,100 C78,104 74,108 72,104 L70,96 C68,92 66,96 64,100 C62,104 58,108 56,104 L54,96 C52,92 50,96 48,100 C46,104 42,108 40,104 L38,96 C36,92 34,96 32,100 C30,104 26,108 24,104 L22,96 Z" fill="url(#ghostBodyLg)"/>
+    <path d="M22,42 C22,18 34,4 50,4 C66,4 78,18 78,42 L78,100 C78,104 74,108 72,104 L70,96 C68,92 66,96 64,100 C62,104 58,108 56,104 L54,96 C52,92 50,96 48,100 C46,104 42,108 40,104 L38,96 C36,92 34,96 32,100 C30,104 26,108 24,104 L22,96 Z" fill="url(#ghostShimmerLg)"/>
+    <ellipse cx="38" cy="48" rx="7" ry="9" fill="#1a1a2e" opacity="0.85"/>
+    <ellipse cx="62" cy="48" rx="7" ry="9" fill="#1a1a2e" opacity="0.85"/>
+  </svg>
+  <p class="letsgo-text">ready to find your film?</p>
+  <button class="cta-btn" id="letsgo-btn">Let's Go</button>
+</div>
+
+<!-- Screen 3: Questions + Results -->
+<div class="screen screen--questions" id="screen-questions">
+  <div class="container">
+    <div class="header-small">
+      <h1 class="logo--small">popcorn & chill</h1>
+    </div>
+
+    <div class="ghost-companion">
+      <svg class="ghost" id="ghost-companion" viewBox="0 0 100 140" fill="none" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="button" aria-label="Ghost companion, click to make it jump">
+        <defs>
+          <linearGradient id="ghostBodySm" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#c084fc" stop-opacity="0.85"/>
+            <stop offset="30%" stop-color="#a78bfa" stop-opacity="0.75"/>
+            <stop offset="50%" stop-color="#818cf8" stop-opacity="0.7"/>
+            <stop offset="70%" stop-color="#67e8f9" stop-opacity="0.65"/>
+            <stop offset="100%" stop-color="#f472b6" stop-opacity="0.8"/>
+          </linearGradient>
+          <linearGradient id="ghostShimmerSm" x1="50%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stop-color="white" stop-opacity="0.15"/>
+            <stop offset="40%" stop-color="white" stop-opacity="0.05"/>
+            <stop offset="70%" stop-color="#fbbf24" stop-opacity="0.1"/>
+            <stop offset="100%" stop-color="#fb923c" stop-opacity="0.15"/>
+          </linearGradient>
+        </defs>
+        <path d="M22,42 C22,18 34,4 50,4 C66,4 78,18 78,42 L78,100 C78,104 74,108 72,104 L70,96 C68,92 66,96 64,100 C62,104 58,108 56,104 L54,96 C52,92 50,96 48,100 C46,104 42,108 40,104 L38,96 C36,92 34,96 32,100 C30,104 26,108 24,104 L22,96 Z" fill="url(#ghostBodySm)"/>
+        <path d="M22,42 C22,18 34,4 50,4 C66,4 78,18 78,42 L78,100 C78,104 74,108 72,104 L70,96 C68,92 66,96 64,100 C62,104 58,108 56,104 L54,96 C52,92 50,96 48,100 C46,104 42,108 40,104 L38,96 C36,92 34,96 32,100 C30,104 26,108 24,104 L22,96 Z" fill="url(#ghostShimmerSm)"/>
+        <ellipse cx="38" cy="48" rx="7" ry="9" fill="#1a1a2e" opacity="0.85"/>
+        <ellipse cx="62" cy="48" rx="7" ry="9" fill="#1a1a2e" opacity="0.85"/>
+      </svg>
+    </div>
+
+    <div class="card-carousel" id="card-carousel">
+      <div class="question-card question-card--active" data-question="weather" data-index="0">
+        <span class="question-number">01 / 04</span>
+        <h2 class="question-label">Pick a weather</h2>
+        <div class="options" data-color="red">
+          <button class="option-pill" data-value="fog">Thick fog</button>
+          <button class="option-pill" data-value="cold">Sharp cold</button>
+          <button class="option-pill" data-value="golden">Golden hour</button>
+          <button class="option-pill" data-value="rain">Heavy rain</button>
+          <button class="option-pill" data-value="heat">Sticky heat</button>
+          <button class="option-pill" data-value="clear">Still and clear</button>
+        </div>
+      </div>
+
+      <div class="question-card" data-question="think" data-index="1">
+        <span class="question-number">02 / 04</span>
+        <h2 class="question-label">How much do you want to think?</h2>
+        <div class="options" data-color="green">
+          <button class="option-pill" data-value="low">Not even a little</button>
+          <button class="option-pill" data-value="low">Barely</button>
+          <button class="option-pill" data-value="medium">Somewhere in the middle</button>
+          <button class="option-pill" data-value="high">Quite a lot</button>
+          <button class="option-pill" data-value="high">Completely absorbed</button>
+        </div>
+      </div>
+
+      <div class="question-card" data-question="feel" data-index="2">
+        <span class="question-number">03 / 04</span>
+        <h2 class="question-label">What do you want to feel when it ends?</h2>
+        <div class="options" data-color="red">
+          <button class="option-pill" data-value="wrecked">Wrecked</button>
+          <button class="option-pill" data-value="warm">Warm</button>
+          <button class="option-pill" data-value="unsettled">Unsettled</button>
+          <button class="option-pill" data-value="inspired">Inspired</button>
+          <button class="option-pill" data-value="amused">Amused</button>
+          <button class="option-pill" data-value="peaceful">Peaceful</button>
+          <button class="option-pill" data-value="haunted">Haunted</button>
+        </div>
+      </div>
+
+      <div class="question-card" data-question="time" data-index="3">
+        <span class="question-number">04 / 04</span>
+        <h2 class="question-label">How much time do you actually have?</h2>
+        <div class="options" data-color="green">
+          <button class="option-pill" data-value="short">Under 90 mins</button>
+          <button class="option-pill" data-value="medium">About 2 hours</button>
+          <button class="option-pill" data-value="long">All evening</button>
+          <button class="option-pill" data-value="long">I'll stay up for it</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-dots" id="progress-dots">
+      <span class="dot dot--active"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </div>
+
+    <div class="results" id="results">
+      <p class="mood-label">tonight you're in...</p>
+      <h2 class="mood-name" id="mood-name"></h2>
+      <div id="film-cards"></div>
+      <div class="reset-wrapper">
+        <button class="reset-btn" id="reset-btn">not quite right? try again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { films } from './films.js';
+
+const moodNames = {
+  "fog-low-haunted-long": "the 2am spiral",
+  "fog-low-warm-medium": "soft and slightly lost",
+  "fog-high-unsettled-long": "the kind of tired that thinks too much",
+  "fog-high-haunted-long": "beautifully unresolved",
+  "rain-low-warm-short": "cosy but a bit melancholy",
+  "rain-low-peaceful-medium": "a sunday you didn't plan",
+  "rain-high-wrecked-long": "the good kind of devastated",
+  "rain-medium-haunted-medium": "something is about to shift",
+  "cold-high-inspired-long": "quietly electric",
+  "cold-low-amused-short": "sharp and a bit silly",
+  "cold-high-unsettled-medium": "a thought you can't finish",
+  "cold-medium-warm-medium": "almost nostalgic",
+  "golden-low-warm-short": "golden hour energy",
+  "golden-medium-inspired-medium": "the good version of restless",
+  "golden-low-peaceful-short": "you've earned this",
+  "golden-high-haunted-long": "light and heavy at the same time",
+  "heat-low-amused-short": "too hot to think, just right to feel",
+  "heat-medium-wrecked-medium": "the kind of film that sweats",
+  "heat-high-unsettled-long": "slow burn and you know it",
+  "clear-high-inspired-long": "precise and a little ambitious",
+  "clear-low-peaceful-short": "exactly where you should be",
+  "clear-medium-warm-medium": "grounded"
+};
+
+const fallbackMoods = {
+  wrecked: "ready to feel something real",
+  warm: "soft around the edges tonight",
+  unsettled: "not quite settled",
+  inspired: "looking for something that sparks",
+  amused: "light and looking for a laugh",
+  peaceful: "ready to just breathe",
+  haunted: "the kind of mood films were made for"
+};
+
+// State
+const state = {
+  currentScreen: 'title',
+  currentQuestion: 0,
+  answers: {},
+  transitioning: false
+};
+
+// Elements
+const screens = {
+  title: document.getElementById('screen-title'),
+  letsgo: document.getElementById('screen-letsgo'),
+  questions: document.getElementById('screen-questions')
+};
+const cards = document.querySelectorAll('.question-card');
+const dots = document.querySelectorAll('.dot');
+const carousel = document.getElementById('card-carousel');
+const progressDots = document.getElementById('progress-dots');
+const resultsEl = document.getElementById('results');
+const moodEl = document.getElementById('mood-name');
+const cardsEl = document.getElementById('film-cards');
+const resetBtn = document.getElementById('reset-btn');
+const ghostCompanion = document.getElementById('ghost-companion');
+const allGhosts = document.querySelectorAll('.ghost');
+
+// Screen transitions
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[name].classList.add('active');
+  state.currentScreen = name;
+}
+
+// Title screen: auto-advance after 2s, or click to skip
+setTimeout(() => {
+  if (state.currentScreen === 'title') showScreen('letsgo');
+}, 2000);
+screens.title.addEventListener('click', () => {
+  if (state.currentScreen === 'title') showScreen('letsgo');
+});
+
+// Let's Go button
+document.getElementById('letsgo-btn').addEventListener('click', () => {
+  showScreen('questions');
+});
+
+// Ghost click-to-jump (all ghosts)
+allGhosts.forEach(ghost => {
+  function handleJump() {
+    ghost.classList.remove('react');
+    ghost.classList.add('jump');
+  }
+  ghost.addEventListener('click', handleJump);
+  ghost.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleJump();
+    }
+  });
+  ghost.addEventListener('animationend', (e) => {
+    if (e.animationName === 'ghostJump') ghost.classList.remove('jump');
+    if (e.animationName === 'ghostReact') ghost.classList.remove('react');
+  });
+});
+
+// Card carousel logic
+function advanceQuestion() {
+  if (state.transitioning) return;
+  state.transitioning = true;
+
+  const current = cards[state.currentQuestion];
+
+  dots[state.currentQuestion].classList.remove('dot--active');
+  dots[state.currentQuestion].classList.add('dot--done');
+
+  // Ghost reaction
+  if (ghostCompanion) {
+    ghostCompanion.classList.remove('jump');
+    ghostCompanion.classList.add('react');
+  }
+
+  state.currentQuestion++;
+
+  // Hide current, show next after a brief pause
+  current.classList.remove('question-card--active');
+  current.style.display = 'none';
+
+  setTimeout(() => {
+    if (state.currentQuestion < 4) {
+      dots[state.currentQuestion].classList.add('dot--active');
+      const next = cards[state.currentQuestion];
+      next.style.display = 'block';
+      requestAnimationFrame(() => {
+        next.classList.add('question-card--active');
+        state.transitioning = false;
+      });
+    } else {
+      carousel.style.display = 'none';
+      progressDots.style.display = 'none';
+      showResults();
+      state.transitioning = false;
+    }
+  }, 150);
+}
+
+// Question pill clicks
+cards.forEach(card => {
+  const key = card.dataset.question;
+  const color = card.querySelector('.options').dataset.color;
+  const pills = card.querySelectorAll('.option-pill');
+
+  pills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      if (state.transitioning) return;
+      pills.forEach(p => p.classList.remove('selected-red', 'selected-green'));
+      pill.classList.add('selected-' + color);
+      state.answers[key] = pill.dataset.value;
+      setTimeout(advanceQuestion, 400);
+    });
+  });
+});
+
+// Show results (safe DOM creation, no innerHTML)
+function showResults() {
+  const answers = state.answers;
+
+  const scored = films.map(film => {
+    let score = 0;
+    if (film.tags.weather.includes(answers.weather)) score++;
+    if (film.tags.think.includes(answers.think)) score++;
+    if (film.tags.feel.includes(answers.feel)) score++;
+    if (film.tags.time.includes(answers.time)) score++;
+    return { film, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score || b.film.prestige - a.film.prestige);
+  const top3 = scored.slice(0, 3).map(s => s.film);
+
+  const moodKey = answers.weather + '-' + answers.think + '-' + answers.feel + '-' + answers.time;
+  const mood = moodNames[moodKey] || fallbackMoods[answers.feel] || "in the mood for something good";
+  moodEl.textContent = mood;
+
+  while (cardsEl.firstChild) cardsEl.removeChild(cardsEl.firstChild);
+
+  top3.forEach(film => {
+    const card = document.createElement('div');
+    card.className = 'film-card';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'film-title';
+    titleEl.textContent = film.title;
+
+    const metaEl = document.createElement('div');
+    metaEl.className = 'film-meta';
+    metaEl.textContent = film.director + ' · ' + film.year + ' · ' + film.runtime + ' min';
+
+    const oneEl = document.createElement('div');
+    oneEl.className = 'film-oneliner';
+    oneEl.textContent = film.oneliner;
+
+    card.appendChild(titleEl);
+    card.appendChild(metaEl);
+    card.appendChild(oneEl);
+    cardsEl.appendChild(card);
+
+    requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('animate-in')));
+  });
+
+  resultsEl.classList.add('visible');
+  setTimeout(() => {
+    resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+}
+
+// Reset
+resetBtn.addEventListener('click', () => {
+  state.answers = {};
+  state.currentQuestion = 0;
+  state.transitioning = false;
+
+  document.querySelectorAll('.option-pill').forEach(p => p.classList.remove('selected-red', 'selected-green'));
+
+  cards.forEach((card, i) => {
+    card.classList.remove('question-card--active', 'question-card--exiting');
+    card.style.display = '';
+    if (i === 0) {
+      card.style.display = 'block';
+      card.classList.add('question-card--active');
+    }
+  });
+
+  dots.forEach((dot, i) => {
+    dot.classList.remove('dot--active', 'dot--done');
+    if (i === 0) dot.classList.add('dot--active');
+  });
+
+  carousel.style.display = '';
+  progressDots.style.display = '';
+  resultsEl.classList.remove('visible');
+  while (cardsEl.firstChild) cardsEl.removeChild(cardsEl.firstChild);
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+</script>
+</body>
+</html>
